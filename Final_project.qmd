@@ -155,13 +155,13 @@ PAR sensors record their measurements in units of µmol/meter²/second. Using ho
 #| fig-cap: "Daily Light Integral of the of the interseeded and solar corridor treatments seperated by year and colored by orientation."
 
 par25_DLI <- par25_long |> 
-  group_by(Date, Trt, Orientation) |> 
+  group_by(Block, Date, Trt, Orientation) |> 
   mutate(PPFD = mean(par)) |> 
   mutate(DLI = (PPFD*86400*1e-6)) |> 
   summarize(Daily_DLI = mean(DLI))
 
 par26_DLI <- par26_long |> 
-  group_by(Date, Trt, Orientation) |> 
+  group_by(Block, Date, Trt, Orientation) |> 
   mutate(PPFD = mean(par)) |> 
   mutate(DLI = (PPFD*86400*1e-6)) |> 
   summarize(Daily_DLI = mean(DLI)) 
@@ -239,18 +239,45 @@ par26_avg |>
 AUC <- par26_avg |> 
   filter(week_start == 28) |> 
   group_by(Trt, Orientation) |> 
-  summarize(AUC = sum(par_avg)) 
+  summarize(AUC = sum(par_avg))  
+
+flextable(AUC)
 
 Total_AUC <- par26_avg |> 
   group_by(Trt, Orientation) |> 
   summarize(AUC = sum(par_avg))
 
+flextable(Total_AUC)
+
 ```
 
 ```{r}
-#ANOVA of treatments? 
+#ACOVA 
+
+mod <- aov(par_avg ~ Orientation * Trt, data = par25_avg)
+summary(mod)  
+
+#ggplot from ANOVA lab
+
+
 ```
 
-## Discussion 
+```{r}
+#| echo: false 
+#| label: fig-Figure-5
+#| fig-cap: "" 
+
+#cumulative DLI for each experimental unit (keep block)  
+par25_cDLI <- par25_DLI|>
+  group_by(Block, Trt, Orientation)|>
+  mutate(cDLI = cumsum(Daily_DLI))
+
+<-ggplot(data=filter(par25_long_CS_mean,Trt!="CTRL"), aes(x=Date, y=cDLImean))+
+  geom_line(aes(color=Orientation, linetype = Trt))+
+  facet_grid(~Trt)
+
+```
+
+## Discussion
 
 ## 

@@ -117,6 +117,32 @@ par26_DLI <- par26_long |>
 
 ```
 
+## Cumulative DLI
+
+```{r}
+
+par25_cDLI <-par25_DLI|>
+  group_by(Block, Trt, Orientation)|>
+  mutate(cDLI = cumsum(DLI_day)) 
+
+#daily average of minute measurements
+#cumulative DLI for each experimental unit (keep block)  
+#par25_long_CS<-par25_long_daily|>
+#  group_by(Block, Trt, Orientation)|>
+# mutate(cDLI = cumsum(DLI_day))
+
+#average Treatment x orientation DLI (blocks averaged)
+#par25_long_CS_mean<-par25_long_CS|>
+#  group_by(Date, Trt, Orientation)|>
+#  summarise(cDLImean=mean(cDLI)) 
+
+#DLIweekly.dat<-par25_long_daily |>
+#  mutate(week_start = as.numeric(strftime(Date, format = "%W")))|>
+#  group_by(week_start,Trt, Orientation)|> #change grouping factor to week for easier visualization
+#  summarise(DLImean=mean(DLI_day))
+
+```
+
 ## DLI Plots
 
 ```{r}
@@ -129,6 +155,15 @@ ggplot(par26_DLI, aes(x = Date, y = DLI))+
   geom_line(aes(color = Orientation))+
   facet_wrap(~Trt) 
   
+
+#DLIcumu.plot<-ggplot(data=par25_long_CS_mean, aes(x=Date, y=cDLImean))+
+#  geom_line(aes(color=Orientation))+
+#  facet_grid(~Trt) 
+
+#plot mean DLI by week (to make easier visualization)   
+#DLI.plot<-ggplot(data=DLIweekly.dat, aes(x=week_start, y=DLImean))+
+#  geom_line(aes(color=Orientation))+
+#  facet_grid(~Trt)
   
 ```
 
@@ -141,6 +176,12 @@ ggplot(par26_DLI, aes(x = Date, y = DLI))+
 AUC <- par26_avg |> 
   filter(week_start == 28) |> 
   group_by(Trt, Orientation) |> 
+  summarize(AUC = sum(par_avg))  
+
+
+Total_AUC <- par26_avg |> 
+  group_by(Trt, Orientation) |> 
   summarize(AUC = sum(par_avg)) 
+
 
 ```
