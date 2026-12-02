@@ -3,9 +3,12 @@ title: "PAR Final Project"
 author: "Hannah Bogart"
 format: typst
 editor: visual
+echo: FALSE
+bibliography: references.bib
+csl: apa-annotated-bibliography.csl 
+editor_options: 
+  chunk_output_type: console
 ---
-
-I'm struggling hard with getting the figures and outputs to be what my advisor is looking for. I don't have as many figures done well enough to render as I would like at this point.
 
 ## Introduction
 
@@ -257,8 +260,25 @@ flextable(Total_AUC)
 mod <- aov(par_avg ~ Orientation * Trt, data = par25_avg)
 summary(mod)  
 
+#tukey test now
+
+tukey_25 <- TukeyHSD(mod) 
+
+tukey25_df <- as.data.frame(tukey_25)
+#cannot coerce class ‘c("TukeyHSD", "multicomp")’ to a data.frame
+names(tukey25_df)[names(tukey25_df) == "p adj"] <- "p.adj"
+
+sig_pairs <- subset(tukey25_df,p.adj < 0.05) 
+
+comparisons <- comparisons <- strsplit(row.names(sig_pairs), "-")
+
 #ggplot from ANOVA lab
 
+#ggplot(chick_21, aes(x = Diet, y = weight))+
+#geom_boxplot()+
+#  geom_signif(comparisons = comparisons, annotations = ifelse(sig_pairs$p.adj < 0#.001,   "***",                               ifelse(sig_pairs$p.adj < 0.01, "**",               ifelse(sig_pairs$p.adj < 0.05, "*", ""))),
+#              y_position = seq(25, 35, length.out = nrow(sig_pairs)), 
+#              tip_length = 0.02)
 
 ```
 
@@ -266,15 +286,6 @@ summary(mod)
 #| echo: false 
 #| label: fig-Figure-5
 #| fig-cap: "" 
-
-#cumulative DLI for each experimental unit (keep block)  
-par25_cDLI <- par25_DLI|>
-  group_by(Block, Trt, Orientation)|>
-  mutate(cDLI = cumsum(Daily_DLI))
-
-<-ggplot(data=filter(par25_long_CS_mean,Trt!="CTRL"), aes(x=Date, y=cDLImean))+
-  geom_line(aes(color=Orientation, linetype = Trt))+
-  facet_grid(~Trt)
 
 ```
 
