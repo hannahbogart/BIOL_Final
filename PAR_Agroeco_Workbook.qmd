@@ -75,7 +75,7 @@ par26_avg <- par26_long |>
   summarize(par_avg = mean(par)) 
 ```
 
-## Week Average Line Plots 
+## Week Average Line Plots
 
 week number is the week number of the corresponding year
 
