@@ -1,0 +1,225 @@
+---
+title: "PAR Final Project"
+author: "Hannah Bogart"
+format: typst
+editor: visual
+---
+
+I'm struggling hard with getting the figures and outputs to be what my advisor is looking for. I don't have as many figures done well enough to render as I would like at this point.
+
+## Introduction
+
+Cover crops are an integral part of a sustainable agroecosystem. The term cover crop refers to any crop planted as an ecosystem service provider which is not for the express purpose of profit or direct reinvestment into an agricultural operation. In practice this can look like planting a field of rye and vetch to fix nitrogen and provide biomass after the harvest of silage corn used to feed livestock. Cover cropping is a common agricultural management strategy in the Northeast, particularly in corn agroecosystems(citation). Common practice is to plant an overwintering cover crop that will hold the soil and provide other ecosystem services over the fallow period. The greatest disadvantage of this method is late establishment due to short growing seasons and long crop maturities, leaving a small window of time for the cover crop to establish and perform their intended services before the impending frost that will halt growth. A strategy for interrupting this disadvantage is interseeding. Interseeding is the practice of using a modified grain drill to plant a cover crop into the cash crop at a young growth stage which allows it to develop in the understory over the whole season with the goal of a more robust establishment post-harvest and going into winter, resulting in multiple ecosystem services.
+
+Plants require adequate light to thrive(citation), and while interseeding in a traditional corn system structure provides the advantage of time and temperature it does not provide any benefit to the cover crop in terms of light. One way for an Interseeded cover crop to establish and thrive in a rapidly shaded understory of another crop is to manipulate the field configuration. The project from which data was pulled experimented with both row spacing and row orientation to the sun’s path to determine if light penetration could be manipulated to better serve the cover crop establishment. Corn was planted 30 inch rows as well as 60 inch double rows, which were referred to as solar corridors. These wider rows allowed for increased light penetration beyond the leaf canopy of a traditionally planted cornfield. Both of these structures we then oriented both NS and EW, respectively to determine the effect of orientation on light infiltration in both configurations. To determine the efffect of space and orientation light penetration was measured by Photosynthetically Active Radiation, or PAR, sensors. These sensors were placed in multiple repetitions of each of the four treatment structures in year one of the study and in multiple repetitions of the two row spacing treatments in each orientation in year two. The sensors were programmed to capture measurements at intervals of one minute continuously until manually stopped.
+
+## Methods
+
+The data from the sensors was exported from the Hobolink(citation) repository where it was captured and moved into excel spreadsheets separated by each month of collection. Year one contained measurements from the months of June, July, and August while year two contained measurements from the months of July, August, and September. These sheets were then read into Rstudio(citation) using the Tidyverse package(citation) and the (read.csv) function. The monthly data sheets were then merged into one continuous data sheet of all the moths of collection for each year separately using the (rbind) function. Following the consolidation the column names were amended using (rename) into easily interpreted abbreviations for each sensor location. Having renamed the columns and consolidated the data needed to be reformed from a wide format into a long format for ease of visualization. This was done using the (pivot longer) function in the (package), within in this function all NA values were dropped. After the data was pivoted the par values were then turned into numeric factors using the (as.numeric) function. Dates within the data sets were also recategorized into date objects using the lubridate(citation) package and the (as.Date) function as well as the (unite) function to create a datetime column and object within both data sets.
+
+```{r}
+#| echo: false
+#| include: false
+#| message: false
+#| warning: false
+
+
+library(tidyverse)
+library(ggsignif) 
+library(hms)
+
+july.par <- read.csv("July_2026-2026_10_20_14_16_15_EDT.csv")
+june.par <- read.csv("June_2026-2026_10_20_14_14_58_EDT.csv")
+august.par <- read.csv("August_2026-2026_10_20_14_16_36_EDT.csv") 
+par.dat <- read.csv("PAR_compiled_2025.csv")
+
+
+
+```
+
+```{r}
+#| echo: false
+#| include: false
+#| message: false
+#| warning: false
+
+#merge data and rename columns 
+
+par.dat_2026 <- rbind(june.par, july.par, august.par)
+
+par.dat_2026 <- par.dat_2026 |> 
+  rename(B1_NS_SC = PAR..RXW.LIA.21876349.21822628.1..uE.Microstation1.B1_NS_SC_0_628,
+         B1_EW_SC = PAR..RXW.LIA.21876349.21877791.1..uE.Microstation1.B1_EW_SC_0_791, 
+         B1_NS_INT = PAR..RXW.LIA.21876349.21877792.1..uE.Microstation1.B1_NS_INT_0_792, 
+         B1_EW_INT = PAR..RXW.LIA.21876349.21877793.1..uE.Microstation1.B1_EW_INT_0_793,
+         B2_EW_SC = PAR..RXW.LIA.21876349.22148137.1..uE.Microstation1.B2_EW_SC_0_137, 
+         B2_NS_INT = PAR..RXW.LIA.21876349.22148140.1..uE.Microstation1.B2_NS_INT_0_140, 
+         B4_EW_INT = PAR..RXW.LIA.21876349.22148160.1..uE.Microstation1.B4_EW_INT_0_160, 
+         B3_EW_INT = PAR..RXW.LIA.21876349.22148156.1..uE.Microstation1.B3_EW_INT_0_156, 
+         B4_NS_INT = PAR..RXW.LIA.21876349.22148154.1..uE.Microstation1.B4_NS_INT_0_154, 
+         B4_EW_SC = PAR..RXW.LIA.21876349.22148152.1..uE.Microstation1.B4_EW_SC_0_152, 
+         B4_NS_SC = PAR..RXW.LIA.21876349.22148151.1..uE.Microstation1.B4_NS_SC_0_151, 
+         B3_NS_INT = PAR..RXW.LIA.21876349.22148147.1..uE.Microstation1.B3_NS_INT_0_147, 
+         B2_EW_INT = PAR..RXW.LIA.21876349.22148141.1..uE.Microstation1.B2_EW_INT_0_141, 
+         B3_NS_SC = PAR..RXW.LIA.21876349.22148145.1..uE.Microstation1.B3_NS_SC_0_145, 
+         B3_EW_SC = PAR..RXW.LIA.21876349.22148146.1..uE.Microstation1.B3_EW_SC_0_146, 
+         "Ambient" = PAR..S.LIA.21876349.3730130.1..uE.Microstation1) 
+
+
+```
+
+```{r}
+#| echo: false
+#| include: false
+#| message: false
+#| warning: false
+
+par26_long <- pivot_longer(par.dat_2026, cols= "Ambient":"B3_EW_SC", names_to="logger", values_to = "par", values_drop_na = TRUE) 
+
+par25_long <- pivot_longer(par.dat, cols= "B1_EW_INT":"Ambient_Amb_Amb", names_to="logger", values_to = "par", values_drop_na = TRUE)  
+
+par25_long$par <- as.numeric(gsub(",", "", par25_long$par))
+
+par26_long$par <- as.numeric(gsub(",", "", par26_long$par))
+
+```
+
+```{r}
+#| echo: false
+#| include: false
+#| message: false
+#| warning: false
+#date and time cleaning
+
+par25_long$Date <- as.Date(par25_long$Date, "%m/%d/%y")
+
+par25_long$Time <- as_hms(par25_long$Time)
+
+par25_long <- par25_long |> 
+  unite("datetime", Date, Time, sep = " ", remove = FALSE)
+
+par25_long <- par25_long |> 
+  mutate(hour = hour(Time)) 
+
+
+par26_long$Date <- as.Date(par26_long$Date, "%m/%d/%y")
+
+
+par26_long$Time <- as_hms(par26_long$Time)
+
+par26_long <- par26_long |> 
+  unite("datetime", Date, Time, sep = " ", remove = FALSE)
+
+par26_long <- par26_long |> 
+  mutate("hour" = hour(Time)) 
+
+
+```
+
+The last steps in cleaning the data were to separate the column names into individual variables using (sperate_wider_delim) to turn the sensor location monikers into three separate categories of block, treatment, and orientation and create an average hourly PAR reading. The separation of locations allows for more specific filtering for subsequent analysis. With these separated columns I was able to calculate the hourly average par measurement from each sensor location specifically. To get the average measurement of the hourly PAR reading by using the (group_by) and (summarize) functions to calculate the mean and the (mutate) function to create a new column for hourly average.
+
+```{r}
+#| echo: false
+#| include: false
+#| message: false
+#| warning: false
+#seperating block, orientation, and treatment 
+
+par25_long<- par25_long |>  
+  separate_wider_delim(logger, "_", names = c("Block", "Orientation", "Trt"))
+
+par26_long<- par26_long |>  
+  separate_wider_delim(logger, "_", names = c("Block", "Orientation", "Trt"))
+
+```
+
+```{r}
+#| echo: false
+#| include: false
+#| message: false
+#| warning: false
+#25
+par25_long_avg <- par25_long |> 
+  group_by(Date, hour, Block, Trt, Orientation) |> 
+  summarize(par_avg = mean(par)) 
+
+par25_long_avg <- par25_long_avg |> 
+  mutate(week_start = as.numeric(strftime(Date, format = "%W")))
+
+
+#26 
+par26_long_avg <- par26_long |> 
+  group_by(Date, hour, Block, Trt, Orientation) |> 
+  summarize(par_avg = mean(par)) 
+
+par26_long_avg <- par26_long_avg |> 
+  mutate(week_start = as.numeric(strftime(Date, format = "%W")))
+
+
+#week num is the week of the year num
+```
+
+## Results
+
+PAR sensors record their measurements in units of µmol/meter²/second. Using hourly PAR average column I converted the output unit into a unit of mol/meter²/day, which is called the Daily Light Integral. This was done using the mutate function to create a new column in the data sets of the average par measurement multiplied by the number of seconds in a day and then exponentiated to go from micromoles to moles.
+
+```{r}
+#| echo: false 
+#| include: false
+#| message: false 
+#| warning: false
+
+  par25_long_avg <- par25_long_avg|> 
+    mutate(DLI = (par_avg*86400)*1e-6) 
+  
+  par26_long_avg <- par26_long_avg|>   
+    mutate(DLI = (par_avg*86400)*1e-6) 
+  
+#this DLI is wrong, fix in par2026 sheet and copy over   
+#Eventual output is a table of DLI  
+```
+
+## 
+
+```{r}
+#| echo: false 
+#| label: fig-Figure-2
+#| fig-cap: "A snapshot view of one week of hourly averaged PAR data across all treatments and seperated by row orientation. Week 30 of 2025" 
+
+par25_long_avg |> 
+  filter(week_start == 30, Block == "B1") |> 
+  ggplot(aes(x = hour, y = par_avg)) + 
+  #geom_point(aes(color = Orientation))+
+  geom_line(aes(color = Orientation))+ 
+  ylim(0,2000)+
+  facet_grid(~Trt) 
+
+#why are there so many extra data points? how do I get nice smooth lines? like Natalie had? where did I go wrong? 
+
+```
+
+```{r}
+#| echo: false 
+#| label: fig-Figure-3
+#| fig-cap: "A snapshot view of one week of hourly averaged PAR data across all treatments and seperated by row orientation. Week 30 of 2026. These figures are to provide a basis for visual inspection of the difference in par infiltration between the two study orientations within the same parameters. " 
+par26_long_avg |> 
+  filter(week_start == 30, Block == "B1") |> 
+  ggplot(aes(x = hour, y = par_avg)) + 
+  #geom_point(aes(color = Orientation))+
+  geom_line(aes(color = Orientation))+
+  labs(y = "Average Hourly PAR", x = "Hour")+
+  ylim(0,2000)+
+  facet_grid(~Trt) 
+```
+
+```{r}
+
+```
+
+This group of figures are the average data from the 32^nd^ week of the year mapped out by the treatments “SC” and “INT”. These are the only two treatments that have comparable data for both study years. The purpose of these figures is to illustrate the calculation of the Area Under the Curve to determine the total amount of infiltrating PAR in each treatment.
+
+```{r}
+
+```
+
+Using the above calculations for Area Under the Curve in each specified treatment an ANOVA was run to determine if there are statistically significant differences between the two orientations in each treatment scenario.

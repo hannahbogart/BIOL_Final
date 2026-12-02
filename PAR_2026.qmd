@@ -1,0 +1,333 @@
+---
+title: "PAR"
+author: "Hannah Bogart"
+format: html
+editor: visual
+editor_options: 
+  chunk_output_type: console
+---
+
+## Data Load
+
+```{r}
+#| echo: false
+#| include: false
+#| message: false
+#| warning: false
+
+
+library(tidyverse)
+library(ggsignif) 
+library(hms)
+
+july.par <- read.csv("July_2026-2026_10_20_14_16_15_EDT.csv")
+june.par <- read.csv("June_2026-2026_10_20_14_14_58_EDT.csv")
+august.par <- read.csv("August_2026-2026_10_20_14_16_36_EDT.csv") 
+par.dat <- read.csv("PAR_compiled_2025.csv")
+
+
+
+```
+
+## Cleaning
+
+```{r}
+
+#merge data and rename columns 
+
+par.dat_2026 <- rbind(june.par, july.par, august.par)
+
+par.dat_2026 <- par.dat_2026 |> 
+  rename(B1_NS_SC = PAR..RXW.LIA.21876349.21822628.1..uE.Microstation1.B1_NS_SC_0_628,
+         B1_EW_SC = PAR..RXW.LIA.21876349.21877791.1..uE.Microstation1.B1_EW_SC_0_791, 
+         B1_NS_INT = PAR..RXW.LIA.21876349.21877792.1..uE.Microstation1.B1_NS_INT_0_792, 
+         B1_EW_INT = PAR..RXW.LIA.21876349.21877793.1..uE.Microstation1.B1_EW_INT_0_793,
+         B2_EW_SC = PAR..RXW.LIA.21876349.22148137.1..uE.Microstation1.B2_EW_SC_0_137, 
+         B2_NS_INT = PAR..RXW.LIA.21876349.22148140.1..uE.Microstation1.B2_NS_INT_0_140, 
+         B4_EW_INT = PAR..RXW.LIA.21876349.22148160.1..uE.Microstation1.B4_EW_INT_0_160, 
+         B3_EW_INT = PAR..RXW.LIA.21876349.22148156.1..uE.Microstation1.B3_EW_INT_0_156, 
+         B4_NS_INT = PAR..RXW.LIA.21876349.22148154.1..uE.Microstation1.B4_NS_INT_0_154, 
+         B4_EW_SC = PAR..RXW.LIA.21876349.22148152.1..uE.Microstation1.B4_EW_SC_0_152, 
+         B4_NS_SC = PAR..RXW.LIA.21876349.22148151.1..uE.Microstation1.B4_NS_SC_0_151, 
+         B3_NS_INT = PAR..RXW.LIA.21876349.22148147.1..uE.Microstation1.B3_NS_INT_0_147, 
+         B2_EW_INT = PAR..RXW.LIA.21876349.22148141.1..uE.Microstation1.B2_EW_INT_0_141, 
+         B3_NS_SC = PAR..RXW.LIA.21876349.22148145.1..uE.Microstation1.B3_NS_SC_0_145, 
+         B3_EW_SC = PAR..RXW.LIA.21876349.22148146.1..uE.Microstation1.B3_EW_SC_0_146, 
+         "Ambient" = PAR..S.LIA.21876349.3730130.1..uE.Microstation1) 
+
+
+
+```
+
+```{r}
+
+par26_long <- pivot_longer(par.dat_2026, cols= "Ambient":"B3_EW_SC", names_to="logger", values_to = "par", values_drop_na = TRUE) 
+
+par25_long <- pivot_longer(par.dat, cols= "B1_EW_INT":"Ambient_Amb_Amb", names_to="logger", values_to = "par", values_drop_na = TRUE)  
+
+par25_long$par <- as.numeric(gsub(",", "", par25_long$par))
+
+par26_long$par <- as.numeric(gsub(",", "", par26_long$par))
+
+```
+
+```{r}
+
+#date and time cleaning
+
+par25_long$Date <- as.Date(par25_long$Date, "%m/%d/%y")
+
+par25_long$Time <- as_hms(par25_long$Time)
+
+par25_long <- par25_long |> 
+  unite("datetime", Date, Time, sep = " ", remove = FALSE)
+
+par25_long <- par25_long |> 
+  mutate(hour = hour(Time)) 
+
+
+par26_long$Date <- as.Date(par26_long$Date, "%m/%d/%y")
+
+
+par26_long$Time <- as_hms(par26_long$Time)
+
+par26_long <- par26_long |> 
+  unite("datetime", Date, Time, sep = " ", remove = FALSE)
+
+par26_long <- par26_long |> 
+  mutate("hour" = hour(Time)) 
+
+
+```
+
+```{r}
+
+#seperating block, orientation, and treatment 
+
+par25_long<- par25_long |>  
+  separate_wider_delim(logger, "_", names = c("Block", "Orientation", "Trt"))
+
+par26_long<- par26_long |>  
+  separate_wider_delim(logger, "_", names = c("Block", "Orientation", "Trt"))
+
+
+```
+
+## Week Averaging
+
+```{r}
+
+#25
+par25_long_avg <- par25_long |> 
+  group_by(Date, hour, Block, Trt, Orientation) |> 
+  summarize(par_avg = mean(par)) 
+
+par25_long_avg <- par25_long_avg |> 
+  mutate(week_start = as.numeric(strftime(Date, format = "%W")))
+
+ 
+#26 
+  par26_long_avg <- par26_long |> 
+    group_by(Date, hour, Block, Trt, Orientation) |> 
+    summarize(par_avg = mean(par)) 
+  
+  par26_long_avg <- par26_long_avg |> 
+    mutate(week_start = as.numeric(strftime(Date, format = "%W")))
+  
+  
+#week num is the week of the year num
+```
+
+## 1. Daily Light Integral
+
+(micromoles/m square/second) into (moles/m square/day)
+
+```{r}
+#par25_long_avg <- par25_long_avg|>
+#  mutate(DLI = (par_avg*86400)*1e-6) 
+
+#par26_long_avg <- par26_long_avg|> 
+#  mutate(DLI = (par_avg*86400)*1e-6) 
+
+#DLI is the cumulative daily measurement not just a unit conversion 
+#cumsum of eachday(24hrs) to get the DLI
+#micro to mole first, then seconds to day, then cumulative 24hrs 
+#check outputs against lit
+```
+
+```{r}
+par25_DLI <- par25_long_avg |> 
+  group_by(Block, Orientation, Trt, Date) |> 
+  mutate(dc_par = cumsum(par_avg)) 
+  filter(hour == 23)  
+
+#how do I remove the start and end dates that aren't a full 24hr of data
+
+par26_DLI <- par26_long_avg |> 
+  group_by(Block, Orientation, Trt, Date) |> 
+  mutate(dc_par = cumsum(par_avg)) |> 
+  filter(hour == 23) 
+
+par25_DLI1 <- par25_DLI |> 
+  mutate(DLI = (dc_par*16*3600)/1000000)
+#16 hours of daylight 
+
+#DLI should be in a range of 5-30 not 300
+#DLI=PPFD×Photoperiod (hours)×0.0036
+```
+
+## 2. Visual Comparative Plots
+
+```{r}
+#this is how you grab data to plot from a larger frame
+#par25_long_avg |> 
+# filter(week_start == 26) |> 
+#  ggplot(aes(x = hour, y = par_avg))+
+#  geom_point()
+```
+
+```{r}
+#| echo: false #no code, but yes outputs 
+#| label: fig-Figure-2 #fig- or tbl- 
+#| fig-cap: "A snapshot view of one week of hourly averaged PAR data across all treatments and seperated by row orientation." 
+
+par25_long_avg |> 
+  filter(week_start == 30) |> 
+  ggplot(aes(x = hour, y = par_avg)) + 
+  #geom_point(aes(color = Orientation))+
+  geom_line(aes(color = Orientation))+ 
+  ylim(0,2000)+
+  facet_grid(~Trt) 
+
+#why are there so many extra data points? how do I get nice smooth lines? like Natalie had? where did I go wrong? 
+
+par26_long_avg |> 
+  filter(week_start == 30, Block == "B1") |> 
+  ggplot(aes(x = hour, y = par_avg)) + 
+  #geom_point(aes(color = Orientation))+
+  geom_line(aes(color = Orientation))+
+  ylim(0,2000)+
+  facet_grid(~Trt) 
+
+```
+
+```{r}
+par26_long_avg |> 
+  filter(week_start == 30, Block == "B1") |> 
+  ggplot(aes(x = Trt, y = DLI)) + 
+  geom_boxplot(aes(fill = Orientation))+
+  ylim(0,150)
+ # facet_grid(~Trt)  
+
+```
+
+## 3. Ambient Plot
+
+```{r}
+par25_long_avg
+  filter(week_start == "30", Block == "Ambient") |> 
+  ggplot(aes(x = hour, y = par_avg)) + 
+  geom_line()
+  
+  #chart of ambient light average over the collection period? 
+  #or just an ambient chart for the anova week? 
+
+```
+
+## 4. Area Under the Curve
+
+```{r}
+#orientation by treatment by block has a value (area under the curve) then compare those values in an ANOVA or such to determine trend 
+#trapezoidal rule(you have vectors of x and y points) 
+
+#https://search.r-project.org/CRAN/refmans/DescTools/html/AUC.html
+
+#AUC(x, y, from = min(x, na.rm = TRUE), to = max(x, na.rm = TRUE), 
+#method = c("trapezoid", "step", "spline", "linear"), 
+#absolutearea = FALSE, subdivisions = 100, na.rm = FALSE, ...) 
+  
+
+
+```
+
+```{r}
+#2025 
+#how can I make these into nice 4 squares for each year side by side
+ 
+par25_long_avg |> 
+  filter(week_start == 32, Block == "B1", Trt == "INT", "SC") |> 
+  ggplot(aes(x = hour, y = DLI)) + 
+  geom_line(aes(color = Orientation))+
+  facet_grid(~Trt)  
+
+par25_long_avg |> 
+  filter(week_start == 32, Block == "B2", Trt == "INT", "SC") |> 
+  ggplot(aes(x = hour, y = DLI)) + 
+  geom_line(aes(color = Orientation))+
+  facet_grid(~Trt) 
+
+par25_long_avg |> 
+  filter(week_start == 32, Block == "B3", Trt == "INT", "SC") |> 
+  ggplot(aes(x = hour, y = DLI)) + 
+  geom_line(aes(color = Orientation))+
+  facet_grid(~Trt)  
+
+par25_long_avg |> 
+  filter(week_start == 32, Block == "B4", Trt == "INT", "SC") |> 
+  ggplot(aes(x = hour, y = DLI)) + 
+  geom_line(aes(color = Orientation))+
+  facet_grid(~Trt)  
+
+#Trt == is not working, how do I fix that? 
+
+#2026
+
+par26_long_avg |> 
+  filter(week_start == 32, Block == "B1") |> 
+  ggplot(aes(x = hour, y = DLI)) + 
+  geom_line(aes(color = Orientation))+
+  facet_grid(~Trt) 
+
+par26_long_avg |> 
+  filter(week_start == 32, Block == "B2") |> 
+  ggplot(aes(x = hour, y = DLI)) + 
+  geom_line(aes(color = Orientation))+
+  facet_grid(~Trt) 
+
+par26_long_avg |> 
+  filter(week_start == 32, Block == "B3") |> 
+  ggplot(aes(x = hour, y = DLI)) + 
+  geom_line(aes(color = Orientation))+
+  facet_grid(~Trt) 
+
+par26_long_avg |> 
+  filter(week_start == 32, Block == "B4") |> 
+  ggplot(aes(x = hour, y = DLI)) + 
+  geom_line(aes(color = Orientation))+
+  facet_grid(~Trt)  
+
+#now you just do AUC for each? and then ANOVA that output? 
+```
+
+## 5. AUC ANOVA
+
+```{r}
+
+
+
+```
+
+## Reference
+
+```{r}
+#| echo: false #no code, but yes outputs 
+#| label: fig-Figure-1 #fig- or tbl- 
+#| fig-cap: "caption to the figure here." 
+
+
+#figure chunk
+```
+
+This is how you would reference the figure (\@figure label)
+
+is area under the curve the same as adding the data points along the line?

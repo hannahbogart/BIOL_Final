@@ -1,0 +1,103 @@
+---
+title: "PAR_Compiled"
+format: html
+editor: visual
+editor_options: 
+  chunk_output_type: console
+---
+
+```{r}
+library(tidyverse)
+library(ggsignif) 
+library(hms)
+
+par.dat_26 <- read.csv("PAR_compiled_2026.csv") 
+par.dat_25 <- read.csv("PAR_compiled_2025.csv") 
+
+```
+
+```{r}
+par26_long <- pivot_longer(par.dat_26, cols= "Ambient":"B3_EW_SC", names_to="logger", values_to = "par", values_drop_na = TRUE) 
+
+par25_long <- pivot_longer(par.dat_25, cols= "B1_EW_INT":"Ambient_Amb_Amb", names_to="logger", values_to = "par", values_drop_na = TRUE)  
+
+par25_long$par <- as.numeric(gsub(",", "", par25_long$par))
+
+par26_long$par <- as.numeric(gsub(",", "", par26_long$par))
+
+```
+
+```{r}
+par25_long<- par25_long |>  
+  separate_wider_delim(logger, "_", names = c("Block", "Orientation", "Trt"))
+
+par26_long<- par26_long |>  
+  separate_wider_delim(logger, "_", names = c("Block", "Orientation", "Trt"))
+
+```
+
+```{r}
+#week averaging
+
+#25
+
+par25_long$Date <- as.Date(par25_long$Date, "%m/%d/%y") 
+
+par25_long$Time <- as_hms(par25_long$Time) 
+
+par25_long <- par25_long |> 
+  mutate(hour = hour(Time))
+#everyone is categorized corretly now
+
+par25_long <- par25_long |> 
+  mutate(week_start = as.numeric(strftime(Date, format = "%W")))
+
+par25_avg <- par25_long |> 
+  filter(Trt!="Amb")|>
+  group_by(hour, week_start, Trt, Orientation) |> 
+  summarize(par_avg = mean(par)) 
+
+#26
+par26_long$Date <- as.Date(par26_long$Date, "%m/%d/%y") 
+
+par26_long$Time <- as_hms(par26_long$Time) 
+
+par26_long <- par26_long |> 
+  mutate(hour = hour(Time))
+#everyone is categorized corretly now
+
+par26_long <- par26_long |> 
+  mutate(week_start = as.numeric(strftime(Date, format = "%W")))
+
+par26_avg <- par26_long |> 
+  filter(Trt!="Amb")|>
+  group_by(hour, week_start, Trt, Orientation) |> 
+  summarize(par_avg = mean(par)) 
+```
+
+## Week Average Line Plots 
+
+week number is the week number of the corresponding year
+
+```{r}
+par25_avg |> 
+  filter(week_start == 30) |> 
+  ggplot(aes(x = hour, y = par_avg)) + 
+  geom_line(aes(color = Orientation))+ 
+  ylim(0,2000)+
+  facet_grid(~Trt) 
+
+par26_avg |> 
+  filter(week_start == 30) |> 
+  ggplot(aes(x = hour, y = par_avg)) + 
+  geom_line(aes(color = Orientation))+
+  ylim(0,2000)+
+  facet_grid(~Trt)  
+
+```
+
+## DLI
+
+```{r}
+
+```
