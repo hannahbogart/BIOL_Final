@@ -27,6 +27,8 @@ The data from the sensors was exported from the Hobolink(citation) repository wh
 library(tidyverse)
 library(ggsignif) 
 library(hms)
+library(patchwork)
+library(flextable)
 
 july.par <- read.csv("July_2026-2026_10_20_14_16_15_EDT.csv")
 june.par <- read.csv("June_2026-2026_10_20_14_14_58_EDT.csv")
@@ -106,7 +108,7 @@ par26_long<- par26_long |>
 #| message: false
 #| warning: false
 #25
-par25_long$Date <- as.Date(par25_long$Date, "%m/%d/%y") 
+par25_long$Date <- mdy(par25_long$Date) 
 
 par25_long$Time <- as_hms(par25_long$Time) 
 
@@ -148,63 +150,107 @@ par26_avg <- par26_long |>
 PAR sensors record their measurements in units of µmol/meter²/second. Using hourly PAR average column I converted the output unit into a unit of mol/meter²/day, which is called the Daily Light Integral. This was done using the mutate function to create a new column in the data sets of the average par measurement multiplied by the number of seconds in a day and then exponentiated to go from micromoles to moles.
 
 ```{r}
-#| echo: false
-#| include: false
-#| message: false 
-#| warning: false
+#| echo: false 
+#| label: fig-Figure-1
+#| fig-cap: "Daily Light Integral of the of the interseeded and solar corridor treatments seperated by year and colored by orientation."
 
 par25_DLI <- par25_long |> 
   group_by(Date, Trt, Orientation) |> 
-  summarize(DAP = mean(par)) |> 
-  mutate(DLI = (DAP*24)*0.0036) 
+  mutate(PPFD = mean(par)) |> 
+  mutate(DLI = (PPFD*86400*1e-6)) |> 
+  summarize(Daily_DLI = mean(DLI))
 
 par26_DLI <- par26_long |> 
   group_by(Date, Trt, Orientation) |> 
-  summarize(DAP = mean(par)) |> 
-  mutate(DLI = (DAP*24)*0.0036)
+  mutate(PPFD = mean(par)) |> 
+  mutate(DLI = (PPFD*86400*1e-6)) |> 
+  summarize(Daily_DLI = mean(DLI)) 
+
+p1 <- par25_DLI |> 
+  drop_na() |> 
+  filter(Trt!="Amb") |> 
+  filter(Trt!="CTRL") |> 
+  filter(Orientation!="Amb") |> 
+  ggplot(aes(x = Date, y = Daily_DLI))+
+  geom_bar(stat = "identity", aes(fill = Orientation))+
+  labs(title = "2025")+
+  facet_wrap(~Trt) 
+
+p2 <- 
+  ggplot(par26_DLI, aes(x = Date, y = Daily_DLI))+
+  geom_bar(stat = "identity", aes(fill = Orientation))+
+  labs(title = "2026")+
+  facet_wrap(~Trt) 
+
+p1 + p2
   
-#should I show the code for my "calculation"
 
 ```
 
-## 
-
 ```{r}
 #| echo: false 
-#| label: fig-Figure-1
+#| label: fig-Figure-2
 #| fig-cap: "A snapshot view of one week of hourly averaged PAR data across the three treatments of INT interseeding, SC solar corridor, as well as CNT control each seperated by row orientation. Week 30 of 2025" 
 
-par25_avg |> 
-  filter(week_start == 30) |> 
+p3 <- par25_avg |> 
+  filter(week_start == 28) |> 
   ggplot(aes(x = hour, y = par_avg)) + 
   geom_line(aes(color = Orientation))+ 
-  labs(y = "Average Hourly PAR")+
+  labs(title = "Treatment", y = "Average Hourly PAR")+
   ylim(0,2000)+
   facet_grid(~Trt) 
+
+p4 <- par25_long |> 
+  filter(Trt == "Amb") |> 
+  filter(week_start == 28) |> 
+  group_by(hour, week_start, Trt, Orientation) |> 
+  summarize(par_avg = mean(par)) |> 
+  ggplot(aes(x = hour, y = par_avg))+
+  geom_line()+
+  labs(title = "Ambient")+
+  ylim(0,2000)
+
+p3 + p4
+  
 
 ```
 
 ```{r}
 #| echo: false 
 #| label: fig-Figure-3
-#| fig-cap: "A snapshot view of one week of hourly averaged PAR data across all treatments and seperated by row orientation. Week 30 of 2026. These figures are to provide a basis for visual inspection of the difference in par infiltration between the two study orientations within the same parameters. " 
+#| fig-cap: "A snapshot view of one week of hourly averaged PAR data across all treatments and seperated by row orientation. Week 30 of 2026. These figures are to provide a basis for visual inspection of the difference in par infiltration between the two orientations within the same treatments. " 
+
 par26_avg |> 
-  filter(week_start == 30) |> 
+  filter(week_start == 28) |> 
   ggplot(aes(x = hour, y = par_avg)) + 
   geom_line(aes(color = Orientation))+
   labs(y = "Average Hourly PAR")+
   ylim(0,2000)+
-  facet_grid(~Trt) 
+  facet_grid(~Trt)  
+
+
 ```
 
 ```{r}
+#| echo: false 
+#| label: fig-Figure-4
+#| fig-cap: "Area under the curve tables babyy"
+
+AUC <- par26_avg |> 
+  filter(week_start == 28) |> 
+  group_by(Trt, Orientation) |> 
+  summarize(AUC = sum(par_avg)) 
+
+Total_AUC <- par26_avg |> 
+  group_by(Trt, Orientation) |> 
+  summarize(AUC = sum(par_avg))
 
 ```
-
-This group of figures are the average data from the 32^nd^ week of the year mapped out by the treatments “SC” and “INT”. These are the only two treatments that have comparable data for both study years. The purpose of these figures is to illustrate the calculation of the Area Under the Curve to determine the total amount of infiltrating PAR in each treatment.
 
 ```{r}
-
+#ANOVA of treatments? 
 ```
 
-Using the above calculations for Area Under the Curve in each specified treatment an ANOVA was run to determine if there are statistically significant differences between the two orientations in each treatment scenario.
+## Discussion 
+
+## 
