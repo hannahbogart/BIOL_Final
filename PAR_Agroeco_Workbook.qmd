@@ -41,7 +41,7 @@ par26_long<- par26_long |>
 
 #25
 
-par25_long$Date <- as.Date(par25_long$Date, "%m/%d/%y") 
+par25_long$Date <- mdy(par25_long$Date)  
 
 par25_long$Time <- as_hms(par25_long$Time) 
 
@@ -54,6 +54,7 @@ par25_long <- par25_long |>
 
 par25_avg <- par25_long |> 
   filter(Trt!="Amb")|>
+  drop_na() |> 
   group_by(hour, week_start, Trt, Orientation) |> 
   summarize(par_avg = mean(par)) 
 
@@ -71,6 +72,7 @@ par26_long <- par26_long |>
 
 par26_avg <- par26_long |> 
   filter(Trt!="Amb")|>
+  drop_na() |> 
   group_by(hour, week_start, Trt, Orientation) |> 
   summarize(par_avg = mean(par)) 
 ```
@@ -99,5 +101,46 @@ par26_avg |>
 ## DLI
 
 ```{r}
+
+par25_DLI <- par25_long |> 
+  group_by(Date, Trt, Orientation) |> 
+  mutate(PPFD = mean(par)) |> 
+  mutate(DLI = (PPFD*86400*1e-6)) |> 
+  summarize(Daily_DLI = mean(DLI))
+
+par26_DLI <- par26_long |> 
+  group_by(Date, Trt, Orientation) |> 
+  mutate(PPFD = mean(par)) |> 
+  mutate(DLI = (PPFD*86400*1e-6)) |> 
+  summarize(Daily_DLI = mean(DLI))
+
+
+```
+
+## DLI Plots
+
+```{r}
+
+ggplot(par25_DLI, aes(x = Date, y = DLI))+
+  geom_line(aes(color = Orientation))+
+  facet_wrap(~Trt) 
+
+ggplot(par26_DLI, aes(x = Date, y = DLI))+
+  geom_line(aes(color = Orientation))+
+  facet_wrap(~Trt) 
+  
+  
+```
+
+## AUC
+
+```{r}
+
+#area under the curve
+
+AUC <- par26_avg |> 
+  filter(week_start == 28) |> 
+  group_by(Trt, Orientation) |> 
+  summarize(AUC = sum(par_avg)) 
 
 ```

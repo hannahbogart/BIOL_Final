@@ -31,7 +31,7 @@ library(hms)
 july.par <- read.csv("July_2026-2026_10_20_14_16_15_EDT.csv")
 june.par <- read.csv("June_2026-2026_10_20_14_14_58_EDT.csv")
 august.par <- read.csv("August_2026-2026_10_20_14_16_36_EDT.csv") 
-par.dat <- read.csv("PAR_compiled_2025.csv")
+par.dat_25 <- read.csv("PAR_compiled_2025.csv")
 
 
 
@@ -45,9 +45,9 @@ par.dat <- read.csv("PAR_compiled_2025.csv")
 
 #merge data and rename columns 
 
-par.dat_2026 <- rbind(june.par, july.par, august.par)
+par.dat_26 <- rbind(june.par, july.par, august.par)
 
-par.dat_2026 <- par.dat_2026 |> 
+par.dat_26 <- par.dat_26 |> 
   rename(B1_NS_SC = PAR..RXW.LIA.21876349.21822628.1..uE.Microstation1.B1_NS_SC_0_628,
          B1_EW_SC = PAR..RXW.LIA.21876349.21877791.1..uE.Microstation1.B1_EW_SC_0_791, 
          B1_NS_INT = PAR..RXW.LIA.21876349.21877792.1..uE.Microstation1.B1_NS_INT_0_792, 
@@ -74,45 +74,13 @@ par.dat_2026 <- par.dat_2026 |>
 #| message: false
 #| warning: false
 
-par26_long <- pivot_longer(par.dat_2026, cols= "Ambient":"B3_EW_SC", names_to="logger", values_to = "par", values_drop_na = TRUE) 
+par26_long <- pivot_longer(par.dat_26, cols= "Ambient":"B3_EW_SC", names_to="logger", values_to = "par", values_drop_na = TRUE) 
 
-par25_long <- pivot_longer(par.dat, cols= "B1_EW_INT":"Ambient_Amb_Amb", names_to="logger", values_to = "par", values_drop_na = TRUE)  
+par25_long <- pivot_longer(par.dat_25, cols= "B1_EW_INT":"Ambient_Amb_Amb", names_to="logger", values_to = "par", values_drop_na = TRUE)  
 
 par25_long$par <- as.numeric(gsub(",", "", par25_long$par))
 
 par26_long$par <- as.numeric(gsub(",", "", par26_long$par))
-
-```
-
-```{r}
-#| echo: false
-#| include: false
-#| message: false
-#| warning: false
-#date and time cleaning
-
-par25_long$Date <- as.Date(par25_long$Date, "%m/%d/%y")
-
-par25_long$Time <- as_hms(par25_long$Time)
-
-par25_long <- par25_long |> 
-  unite("datetime", Date, Time, sep = " ", remove = FALSE)
-
-par25_long <- par25_long |> 
-  mutate(hour = hour(Time)) 
-
-
-par26_long$Date <- as.Date(par26_long$Date, "%m/%d/%y")
-
-
-par26_long$Time <- as_hms(par26_long$Time)
-
-par26_long <- par26_long |> 
-  unite("datetime", Date, Time, sep = " ", remove = FALSE)
-
-par26_long <- par26_long |> 
-  mutate("hour" = hour(Time)) 
-
 
 ```
 
@@ -122,8 +90,7 @@ The last steps in cleaning the data were to separate the column names into indiv
 #| echo: false
 #| include: false
 #| message: false
-#| warning: false
-#seperating block, orientation, and treatment 
+#| warning: false 
 
 par25_long<- par25_long |>  
   separate_wider_delim(logger, "_", names = c("Block", "Orientation", "Trt"))
@@ -139,24 +106,41 @@ par26_long<- par26_long |>
 #| message: false
 #| warning: false
 #25
-par25_long_avg <- par25_long |> 
-  group_by(Date, hour, Block, Trt, Orientation) |> 
-  summarize(par_avg = mean(par)) 
+par25_long$Date <- as.Date(par25_long$Date, "%m/%d/%y") 
 
-par25_long_avg <- par25_long_avg |> 
+par25_long$Time <- as_hms(par25_long$Time) 
+
+par25_long <- par25_long |> 
+  mutate(hour = hour(Time))
+#everyone is categorized corretly now
+
+par25_long <- par25_long |> 
   mutate(week_start = as.numeric(strftime(Date, format = "%W")))
 
-
-#26 
-par26_long_avg <- par26_long |> 
-  group_by(Date, hour, Block, Trt, Orientation) |> 
+par25_avg <- par25_long |> 
+  filter(Trt!="Amb")|>
+  drop_na() |> 
+  group_by(hour, week_start, Trt, Orientation) |> 
   summarize(par_avg = mean(par)) 
 
-par26_long_avg <- par26_long_avg |> 
+#26
+par26_long$Date <- as.Date(par26_long$Date, "%m/%d/%y") 
+
+par26_long$Time <- as_hms(par26_long$Time) 
+
+par26_long <- par26_long |> 
+  mutate(hour = hour(Time))
+#everyone is categorized corretly now
+
+par26_long <- par26_long |> 
   mutate(week_start = as.numeric(strftime(Date, format = "%W")))
 
+par26_avg <- par26_long |> 
+  filter(Trt!="Amb")|>
+  drop_na() |> 
+  group_by(hour, week_start, Trt, Orientation) |> 
+  summarize(par_avg = mean(par)) 
 
-#week num is the week of the year num
 ```
 
 ## Results
@@ -164,37 +148,39 @@ par26_long_avg <- par26_long_avg |>
 PAR sensors record their measurements in units of µmol/meter²/second. Using hourly PAR average column I converted the output unit into a unit of mol/meter²/day, which is called the Daily Light Integral. This was done using the mutate function to create a new column in the data sets of the average par measurement multiplied by the number of seconds in a day and then exponentiated to go from micromoles to moles.
 
 ```{r}
-#| echo: false 
+#| echo: false
 #| include: false
 #| message: false 
 #| warning: false
 
-  par25_long_avg <- par25_long_avg|> 
-    mutate(DLI = (par_avg*86400)*1e-6) 
+par25_DLI <- par25_long |> 
+  group_by(Date, Trt, Orientation) |> 
+  summarize(DAP = mean(par)) |> 
+  mutate(DLI = (DAP*24)*0.0036) 
+
+par26_DLI <- par26_long |> 
+  group_by(Date, Trt, Orientation) |> 
+  summarize(DAP = mean(par)) |> 
+  mutate(DLI = (DAP*24)*0.0036)
   
-  par26_long_avg <- par26_long_avg|>   
-    mutate(DLI = (par_avg*86400)*1e-6) 
-  
-#this DLI is wrong, fix in par2026 sheet and copy over   
-#Eventual output is a table of DLI  
+#should I show the code for my "calculation"
+
 ```
 
 ## 
 
 ```{r}
 #| echo: false 
-#| label: fig-Figure-2
-#| fig-cap: "A snapshot view of one week of hourly averaged PAR data across all treatments and seperated by row orientation. Week 30 of 2025" 
+#| label: fig-Figure-1
+#| fig-cap: "A snapshot view of one week of hourly averaged PAR data across the three treatments of INT interseeding, SC solar corridor, as well as CNT control each seperated by row orientation. Week 30 of 2025" 
 
-par25_long_avg |> 
-  filter(week_start == 30, Block == "B1") |> 
+par25_avg |> 
+  filter(week_start == 30) |> 
   ggplot(aes(x = hour, y = par_avg)) + 
-  #geom_point(aes(color = Orientation))+
   geom_line(aes(color = Orientation))+ 
+  labs(y = "Average Hourly PAR")+
   ylim(0,2000)+
   facet_grid(~Trt) 
-
-#why are there so many extra data points? how do I get nice smooth lines? like Natalie had? where did I go wrong? 
 
 ```
 
@@ -202,12 +188,11 @@ par25_long_avg |>
 #| echo: false 
 #| label: fig-Figure-3
 #| fig-cap: "A snapshot view of one week of hourly averaged PAR data across all treatments and seperated by row orientation. Week 30 of 2026. These figures are to provide a basis for visual inspection of the difference in par infiltration between the two study orientations within the same parameters. " 
-par26_long_avg |> 
-  filter(week_start == 30, Block == "B1") |> 
+par26_avg |> 
+  filter(week_start == 30) |> 
   ggplot(aes(x = hour, y = par_avg)) + 
-  #geom_point(aes(color = Orientation))+
   geom_line(aes(color = Orientation))+
-  labs(y = "Average Hourly PAR", x = "Hour")+
+  labs(y = "Average Hourly PAR")+
   ylim(0,2000)+
   facet_grid(~Trt) 
 ```
