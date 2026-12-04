@@ -1,7 +1,7 @@
 ---
-title: "PAR Final Project"
+title: "Light Infiltration in Interseeded Cover Crop Treatments Within a Corn System"
 author: "Hannah Bogart"
-format: typst
+format: pdf
 editor: visual
 echo: FALSE
 bibliography: references.bib
@@ -12,13 +12,7 @@ editor_options:
 
 ## Introduction
 
-Cover crops are an integral part of a sustainable agroecosystem. The term cover crop refers to any crop planted as an ecosystem service provider which is not for the express purpose of profit or direct reinvestment into an agricultural operation. In practice this can look like planting a field of rye and vetch to fix nitrogen and provide biomass after the harvest of silage corn used to feed livestock. Cover cropping is a common agricultural management strategy in the Northeast, particularly in corn agroecosystems(citation). Common practice is to plant an overwintering cover crop that will hold the soil and provide other ecosystem services over the fallow period. The greatest disadvantage of this method is late establishment due to short growing seasons and long crop maturities, leaving a small window of time for the cover crop to establish and perform their intended services before the impending frost that will halt growth. A strategy for interrupting this disadvantage is interseeding. Interseeding is the practice of using a modified grain drill to plant a cover crop into the cash crop at a young growth stage which allows it to develop in the understory over the whole season with the goal of a more robust establishment post-harvest and going into winter, resulting in multiple ecosystem services.
-
-Plants require adequate light to thrive(citation), and while interseeding in a traditional corn system structure provides the advantage of time and temperature it does not provide any benefit to the cover crop in terms of light. One way for an Interseeded cover crop to establish and thrive in a rapidly shaded understory of another crop is to manipulate the field configuration. The project from which data was pulled experimented with both row spacing and row orientation to the sun’s path to determine if light penetration could be manipulated to better serve the cover crop establishment. Corn was planted 30 inch rows as well as 60 inch double rows, which were referred to as solar corridors. These wider rows allowed for increased light penetration beyond the leaf canopy of a traditionally planted cornfield. Both of these structures we then oriented both NS and EW, respectively to determine the effect of orientation on light infiltration in both configurations. To determine the efffect of space and orientation light penetration was measured by Photosynthetically Active Radiation, or PAR, sensors. These sensors were placed in multiple repetitions of each of the four treatment structures in year one of the study and in multiple repetitions of the two row spacing treatments in each orientation in year two. The sensors were programmed to capture measurements at intervals of one minute continuously until manually stopped.
-
 ## Methods
-
-The data from the sensors was exported from the Hobolink(citation) repository where it was captured and moved into excel spreadsheets separated by each month of collection. Year one contained measurements from the months of June, July, and August while year two contained measurements from the months of July, August, and September. These sheets were then read into Rstudio(citation) using the Tidyverse package(citation) and the (read.csv) function. The monthly data sheets were then merged into one continuous data sheet of all the moths of collection for each year separately using the (rbind) function. Following the consolidation the column names were amended using (rename) into easily interpreted abbreviations for each sensor location. Having renamed the columns and consolidated the data needed to be reformed from a wide format into a long format for ease of visualization. This was done using the (pivot longer) function in the (package), within in this function all NA values were dropped. After the data was pivoted the par values were then turned into numeric factors using the (as.numeric) function. Dates within the data sets were also recategorized into date objects using the lubridate(citation) package and the (as.Date) function as well as the (unite) function to create a datetime column and object within both data sets.
 
 ```{r}
 #| echo: false
@@ -87,9 +81,8 @@ par25_long$par <- as.numeric(gsub(",", "", par25_long$par))
 
 par26_long$par <- as.numeric(gsub(",", "", par26_long$par))
 
-```
 
-The last steps in cleaning the data were to separate the column names into individual variables using (sperate_wider_delim) to turn the sensor location monikers into three separate categories of block, treatment, and orientation and create an average hourly PAR reading. The separation of locations allows for more specific filtering for subsequent analysis. With these separated columns I was able to calculate the hourly average par measurement from each sensor location specifically. To get the average measurement of the hourly PAR reading by using the (group_by) and (summarize) functions to calculate the mean and the (mutate) function to create a new column for hourly average.
+```
 
 ```{r}
 #| echo: false
@@ -116,7 +109,7 @@ par25_long$Date <- mdy(par25_long$Date)
 par25_long$Time <- as_hms(par25_long$Time) 
 
 par25_long <- par25_long |> 
-  mutate(hour = hour(Time))
+  mutate(Hour = hour(Time))
 #everyone is categorized corretly now
 
 par25_long <- par25_long |> 
@@ -125,7 +118,7 @@ par25_long <- par25_long |>
 par25_avg <- par25_long |> 
   filter(Trt!="Amb")|>
   drop_na() |> 
-  group_by(hour, week_start, Trt, Orientation) |> 
+  group_by(Hour, week_start, Trt, Orientation) |> 
   summarize(par_avg = mean(par)) 
 
 #26
@@ -134,7 +127,7 @@ par26_long$Date <- as.Date(par26_long$Date, "%m/%d/%y")
 par26_long$Time <- as_hms(par26_long$Time) 
 
 par26_long <- par26_long |> 
-  mutate(hour = hour(Time))
+  mutate(Hour = hour(Time))
 #everyone is categorized corretly now
 
 par26_long <- par26_long |> 
@@ -143,18 +136,49 @@ par26_long <- par26_long |>
 par26_avg <- par26_long |> 
   filter(Trt!="Amb")|>
   drop_na() |> 
-  group_by(hour, week_start, Trt, Orientation) |> 
+  group_by(Hour, week_start, Trt, Orientation) |> 
   summarize(par_avg = mean(par)) 
 
 ```
 
 ## Results
 
-PAR sensors record their measurements in units of µmol/meter²/second. Using hourly PAR average column I converted the output unit into a unit of mol/meter²/day, which is called the Daily Light Integral. This was done using the mutate function to create a new column in the data sets of the average par measurement multiplied by the number of seconds in a day and then exponentiated to go from micromoles to moles.
+```{r}
+#| echo: false 
+#| label: fig-Figure-2
+#| fig-cap: "" 
+
+par25_amb <- par25_long |> 
+  drop_na() |> 
+  group_by(Hour, Trt, Orientation) |> 
+  summarize(par_avg = mean(par)) 
+
+par25_amb |> 
+  ggplot(aes(x = Hour, y = par_avg)) +
+  geom_line(aes(color = Orientation))+
+  theme_classic()+
+  ylim(0,1500)+
+  facet_grid(~Trt)  
+
+```
 
 ```{r}
 #| echo: false 
-#| label: fig-Figure-1
+#| label: fig-Figure-2
+#| fig-cap: ""
+
+
+AUC_2025 <- par25_amb |> 
+  group_by(Trt) |> 
+  summarize(AUC = sum(par_avg))
+
+flextable(AUC_2025)
+#now make the table prettier
+```
+
+```{r}
+#| echo: false 
+#| label: fig-Figure-2
 #| fig-cap: "Daily Light Integral of the of the interseeded and solar corridor treatments seperated by year and colored by orientation."
 
 par25_DLI <- par25_long |> 
@@ -176,41 +200,18 @@ p1 <- par25_DLI |>
   filter(Orientation!="Amb") |> 
   ggplot(aes(x = Date, y = Daily_DLI))+
   geom_bar(stat = "identity", aes(fill = Orientation))+
-  labs(title = "2025")+
+  labs(title = "2025", y = "Daily Light Integral")+
   facet_wrap(~Trt) 
 
 p2 <- 
   ggplot(par26_DLI, aes(x = Date, y = Daily_DLI))+
   geom_bar(stat = "identity", aes(fill = Orientation))+
-  labs(title = "2026")+
+  labs(title = "2026",  y = "Daily Light Integral")+
   scale_x_date(date_breaks = "1 month", date_labels =  "%b")+
   facet_wrap(~Trt) 
 
 p1 + p2
   
-
-```
-
-```{r}
-#| echo: false 
-#| label: fig-Figure-2
-#| fig-cap: "A snapshot view of one week of hourly averaged PAR data across the three treatments of INT interseeding, SC solar corridor, as well as CNT control each seperated by row orientation. Week 30 of 2025" 
-
-par25_amb_avg <- par25_long |> 
-  drop_na() |> 
-  filter(week == 30)
-  group_by(hour, Trt, Orientation) |> 
-  mutate(par_avg = mean(par))
-
-ggplot(par25_amb_avg,aes(x = hour, y = par_avg)) + 
-  geom_line(aes(color = Orientation))+ 
-  labs(title = "Treatment", y = "average hourly PAR")+
-  ylim(0,2000)+
-  facet_grid(~Trt)  ggplot(aes(x = hour, y = par_avg)) + 
-  geom_line(aes(color = Orientation))+ 
-  labs(title = "Treatment", y = "average hourly PAR")+
-  ylim(0,2000)+
-  facet_grid(~Trt) 
 
 ```
 
