@@ -145,7 +145,7 @@ par26_avg <- par26_long |>
 
 ```{r}
 #| echo: false 
-#| label: fig-Figure-2
+#| label: fig-Figure-1
 #| fig-cap: "" 
 
 par25_amb <- par25_long |> 
@@ -178,8 +178,8 @@ flextable(AUC_2025)
 
 ```{r}
 #| echo: false 
-#| label: fig-Figure-2
-#| fig-cap: "Daily Light Integral of the of the interseeded and solar corridor treatments seperated by year and colored by orientation."
+#| label: fig-Figure-3
+#| fig-cap: "Daily Light Integral of the of the interseeded and solar corridor treatments seperated by year and by orientation."
 
 par25_DLI <- par25_long |> 
   group_by(Block, Date, Trt, Orientation) |> 
@@ -211,37 +211,42 @@ p2 <-
   facet_wrap(~Trt) 
 
 p1 + p2
+
+#combine labelling with patchwork
   
 
 ```
 
 ```{r}
 #| echo: false 
-#| label: fig-Figure-3
-#| fig-cap: "A snapshot view of one week of hourly averaged PAR data across all treatments and seperated by row orientation. Week 30 of 2026. These figures are to provide a basis for visual inspection of the difference in par infiltration between the two orientations within the same treatments. " 
+#| label: fig-Figure-4
+#| fig-cap: ""  
 
+#Orientation
 par26_avg |> 
-  filter(week_start == 28) |> 
-  ggplot(aes(x = hour, y = par_avg)) + 
-  geom_line(aes(color = Orientation))+
-  labs(y = "Average Hourly PAR")+
-  ylim(0,2000)+
-  facet_grid(~Trt)  
+  filter(week_start == 30) |> 
+  ggplot(aes(x = Hour, y = par_avg)) + 
+  geom_line(aes(color = Trt))+ 
+  ylim(0,1000)
+ # facet_grid(~Orientation) 
 
+#Treatment
+par26_avg |> 
+  filter(week_start == 30) |> 
+  ggplot(aes(x = Hour, y = par_avg)) + 
+  geom_line(aes(color = Orientation))+
+  ylim(0,1000)
+ # facet_grid(~Trt)  
+
+
+#why she getting all fucked up now? 
 
 ```
 
 ```{r}
 #| echo: false 
-#| label: fig-Figure-4
+#| label: fig-Figure-5
 #| fig-cap: "Area under the curve tables babyy"
-
-AUC <- par26_avg |> 
-  filter(week_start == 28) |> 
-  group_by(Trt, Orientation) |> 
-  summarize(AUC = sum(par_avg))  
-
-flextable(AUC)
 
 Total_AUC <- par26_avg |> 
   group_by(Trt, Orientation) |> 
@@ -249,10 +254,14 @@ Total_AUC <- par26_avg |>
 
 flextable(Total_AUC)
 
-
 ```
 
 ```{r}
+#| echo: false 
+#| label: fig-Figure-5
+#| fig-cap: ""
+
+
 #ACOVA 
 
 mod <- aov(par_avg ~ Orientation * Trt, data = par25_avg)
