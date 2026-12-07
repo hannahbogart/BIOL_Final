@@ -10,9 +10,30 @@ editor_options:
   chunk_output_type: console
 ---
 
+## Abstract
+
+Using data from the Row Orientation and Spacing (ROLO) study done by the Agroecology Lab at University of New Hampshire (UNH) Rstudio(citation) was used to create visual, statistical, and numerical analyses for the purpose of determining the effect of row orientation and row spacing on light infiltration in Interseeded cover crops within a silage corn system.  These analyses were used to demonstrate the impacts of row orientation and row spacing on the light infiltration to the Interseeded understory. Data collected from continuous PAR sensors was visualized in both the original PPFD units as well as converted DLI units for industry translatability. Analyses were done across three treatments in 2025 and two in 2026 and across both East/West (EW) and North/South (NS) orientations in both study years. The overall trend pattern displayed an increase in light infiltration in the EW orientation and the Solar Corridor treatment in both orientations to varying degrees of significance.  
+
 ## Introduction
 
+Cover Crops (CC) are an important tool in the successful implementation of a no-till or low-till farming system(citation). Barriers to the successful use of these ecosystem service provides notably include time of planting in whichever system they are employed. Looking specifically at a silage corn system, as in the ROLO study from UNH, CCs are able to be planted after the harvest of the corn, which only allows for a small window of opportunity to get these plants established and providing their ecosystem services before the impending frost. Interseeding, or planting within the continually growing cash crop, your CCs at the V2 to V6 growth stage of corn can act to circumvent this traditional time constraint. However, planting these CCs in the understory of a corn crop introduces light competition in the form of a canopy of corn leaves. The minimum requirement of light for general agricultural plants to survive is variable between species, but ranges from 12-20 DLI (Daily Light Integral)(citation: hortamericas). DLI is a conversion measurement of Photosynthetic Photon Flux Density (PPFD) which measures the fall of light wavelengths ranging from 400 – 700nm (citation: MSU ext). An optimum DLI, beyond the minimum floor, allows a plant to not only survive, but to grow, which is integral in the success of starting these CCs earlier in the season.
+
+Manipulating the cardinal orientation of the corn rows to EW/NS as well as the distance between rows to 30 inch rows and 60 inch rows created environments where the effect of the canopy could be quantified by using continuous PAR sensors to capture PPFD measurements across the peak growing season of the corn.  PAR has been measured in corn canopies with both static measurements(citation: Victoria) as well as with continuous measurements (Citation: Brooker), but there is very little literature regarding the cardinal orientation of the fields. It is logical to assume that a wider corn row spacing of the solar corridoors will allow for increased light penetration to the CC understory. It would also stand to reason that rows oriented EW would allow for the most light infiltration over the course of the day by allowing the uninterrupted passage of the sun overhead.
+
 ## Methods
+
+The data used in this analysis was collected at UNH Kingman Agricultural Research
+Farm in Madbury, NH over the years of 2025 and 2026. Data collection occurred continuously
+with Hobolink PAR sensors attached to stakes set at CC height within the corn
+canopy between the months of June and September across both years. The data was
+acquired directly from the researchers in the Agroecology Lab at UNH. The data
+from the sensors was exported from the Li-Cor (citation: Licor) repository into
+excel spreadsheets separated by each month of collection. Those sheets were the
+read into Rstudio(citation) using the read.csv command from the dplyr
+(citation) package contained farther within the Tidyverse (citation) package.  The data sets were separated by year and cleaned
+individually using dplyr pipelines as well as lubridate(citation) functions to
+organize and categorize dates, column names as well as to pivot data, and
+mutate new unit columns.
 
 ```{r}
 #| echo: false
@@ -98,6 +119,8 @@ par26_long<- par26_long |>
 
 ```
 
+PAR measurements were taken by the sensors at minute by minute intervals and then transformed into an hourly average using a dplyr pipeline to mutate the original data points into a new column while keeping the delineations of Date, Orientation, Treatment, and Block. [This (par_avg) is the basis for all subsequent analysis.]{.underline} In addition to an hourly average DLI was calculated using a dplyr pipeline to take the (par_avg) measurement, which exists as a unit of µmol/meter²/second and mutate a new column of units measuring mol/meter²/day. The data points were plotted using ggplot2(citation) and patchwork(citation)packages. Area under the curve was computed to accompany plots using a dplyr pipeline and the summarize function to illustrate the total light accumulation in individual treatments and orientations over distinct periods of time.
+
 ```{r}
 #| echo: false
 #| include: false
@@ -141,12 +164,14 @@ par26_avg <- par26_long |>
 
 ```
 
+Statistical analysis of the treatments was done using the aov function to compute an ANCOVA model between (par_avg) and Orientation and treatment…
+
 ## Results
 
 ```{r}
 #| echo: false 
 #| label: fig-Figure-1
-#| fig-cap: "" 
+#| fig-cap: "hourly averaged 2025 PAR" 
 
 par25_amb <- par25_long |> 
   drop_na() |> 
@@ -162,10 +187,17 @@ par25_amb |>
 
 ```
 
+Demonstrated visually in Figure 1 is the notable difference that the canopy of corn leaves
+has on the total light infiltration to the CC understory. There is closer
+variability between treatments and orientations than between the treatment groups
+and the ambient data averaged for the same period. Figure 2. is a table of area
+under the curve measurements to corroborate and provide numerical verification for
+the visual information provided in Figure 1.  
+
 ```{r}
 #| echo: false 
 #| label: fig-Figure-2
-#| fig-cap: ""
+#| fig-cap: "2025 cumulative area under the curve"
 
 
 AUC_2025 <- par25_amb |> 
@@ -175,6 +207,12 @@ AUC_2025 <- par25_amb |>
 flextable(AUC_2025)
 #now make the table prettier
 ```
+
+Cumulative DLI is used in Figure 3. to better understand total light trends though the growing
+period. As the growing period progresses cumulative DLI decreases naturally as
+the season progresses. In Figure 3. this trend demonstrated by the comparable decrease
+in both 2025 and 2026 DLI measurements. One explanation of this trend could
+possibly be total daylight hours decreasing post summer equinox.
 
 ```{r}
 #| echo: false 
@@ -217,12 +255,19 @@ p1 + p2
 
 ```
 
+PAR trends between treatments determined that there was a higher level of light
+infiltration to the CC understory in the solar corridor treatments as compared
+to the traditionally spaced Interseeded treatments. Figure 4. is a line plot
+demonstrating the averaged light infiltration in competing treatments over the
+same period. This trend was visible in week one of collection through to week 10 of collection.
+
 ```{r}
 #| echo: false 
 #| label: fig-Figure-4
-#| fig-cap: ""  
+#| fig-cap: "Week 30 Averaged PAR between orientation and row spacing"  
 
 #Orientation
+
 par26_avg |> 
   filter(week_start == 30) |> 
   ggplot(aes(x = Hour, y = par_avg)) + 
@@ -231,6 +276,7 @@ par26_avg |>
  # facet_grid(~Orientation) 
 
 #Treatment
+
 par26_avg |> 
   filter(week_start == 30) |> 
   ggplot(aes(x = Hour, y = par_avg)) + 
@@ -240,25 +286,30 @@ par26_avg |>
 
 
 #why she getting all fucked up now? 
+#make it pretty 
 
 ```
+
+PAR trends between orientations showed an increase in overall light infiltration in the EW orientation compared to the NS orientation. This trend can be seen visually in Figure 5. And also numerically in Figure 6. which is a table of area under the curve calculations to illustrate total DLI trends across both orientation and treatment.
 
 ```{r}
 #| echo: false 
 #| label: fig-Figure-5
-#| fig-cap: "Area under the curve tables babyy"
+#| fig-cap: "2026 cumulative area under the curve"
 
 Total_AUC <- par26_avg |> 
   group_by(Trt, Orientation) |> 
   summarize(AUC = sum(par_avg))
 
-flextable(Total_AUC)
+flextable(Total_AUC) 
+
+#make it pretty 
 
 ```
 
 ```{r}
 #| echo: false 
-#| label: fig-Figure-5
+#| label: fig-Figure-6
 #| fig-cap: ""
 
 
@@ -289,11 +340,14 @@ comparisons <- comparisons <- strsplit(row.names(sig_pairs), "-")
 
 ```
 
-```{r}
-#| echo: false 
-#| label: fig-Figure-5
-#| fig-cap: "" 
-
-```
-
 ## Discussion
+
+The results of these few analyses suggest that orienting a field of corn EW will increase the light infiltration to an Interseeded CC below a traditionally planted or wide planted corn crop. This determination is in line with the general thought at the start of this analysis. Increased light infiltration can be used to infer an increased chance of success in establishing an Interseeded CC for a robust post-harvest stand, which in turn should lead to better capture of the ecosystem services of the CC. The question remains of whether or not the painstaking work of orienting a field to a cardinal direction or planting in a non-traditional width are worth the benefit of increased light infiltration.
+
+While there are some clear trends in the data as they have been shown here it is worth investigating weather there are better ways to visualize the same data for a clearer analysis. There is no clear information of which treatment or orientation is worth the tradeoff of the labor or yield loss potentially involved. The data sets were also limited by a small window of growing period captured as well as some technical failures. These technical missteps were most notably a malfunctioning sensor that failed to capture ambient light data from 2026 as well as a decision not to capture data in the exact same treatment blocks as 2025. Having only comparable data from two treatments limited the scope of investigation.
+
+## Conclusion
+
+These analyses allowed the visualization of an expected trend in light infiltration across varying treatments and orientations. Planting a field of corn that is going to be Interseeded in a cardinal direction of EW will increase your light available to the Interseeded understory, however, there is not convincing evidence to suggest that the increase in light will have a significant effect. Interseeding is a poorly utilized tool to increase the return on land over the winter months and any information to maximize that return is worthy.
+
+              To be able to continue the analyses and increase the strength of the determinations more study years would be necessary. The two years in question were odd years for different reasons, meteorologically speaking, and it would be comforting to have comparable years of complete data to visualize side by side. At this point though the statistical insignificance of the differing treatments and orientations is a good license for growers to continue to do things in the space and direction they’ve always done them.  
