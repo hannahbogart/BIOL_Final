@@ -173,6 +173,7 @@ par25_amb |>
   ggplot(aes(x = Hour, y = par_avg)) +
   geom_line(aes(color = Orientation))+
   theme_classic()+
+  labs(y = "µmol/meter²/second")+
   ylim(0,1500)+
   facet_grid(~Trt)  
 
@@ -191,7 +192,9 @@ AUC_2025 <- par25_amb |>
   group_by(Trt) |> 
   summarize(AUC = sum(par_avg))
 
-flextable(AUC_2025)
+  flextable(AUC_2025) |> 
+  set_header_labels(col_name ="Treatment")
+
 #now make the table prettier
 ```
 
@@ -222,19 +225,18 @@ p1 <- par25_DLI |>
   filter(Orientation!="Amb") |> 
   ggplot(aes(x = Date, y = Daily_DLI))+
   geom_bar(stat = "identity", aes(fill = Orientation))+
-  labs(title = "2025", y = "Daily Light Integral")+
+  labs(title = "2025", y = "Daily DLI")+
   facet_wrap(~Trt) 
 
 p2 <- 
   ggplot(par26_DLI, aes(x = Date, y = Daily_DLI))+
   geom_bar(stat = "identity", aes(fill = Orientation))+
-  labs(title = "2026",  y = "Daily Light Integral")+
+  labs(title = "2026", y = "Daily DLI")+
   scale_x_date(date_breaks = "1 month", date_labels =  "%b")+
   facet_wrap(~Trt) 
 
-p1 + p2
+(p1 + p2) + plot_layout(guides = "collect", axis_titles = "collect")
 
-#combine labelling with patchwork
   
 
 ```
@@ -252,6 +254,7 @@ par26_avg |>
   filter(week_start == 30) |> 
   ggplot(aes(x = Hour, y = par_avg)) + 
   geom_line(aes(color = Trt))+ 
+  labs(y = "µmol/meter²/second", color = "Treatment")+
   ylim(0,1000)
  
 
@@ -261,11 +264,11 @@ par26_avg |>
   filter(week_start == 30) |> 
   ggplot(aes(x = Hour, y = par_avg)) + 
   geom_line(aes(color = Orientation))+
+  labs(y = "µmol/meter²/second", color = "Orientation")+
   ylim(0,1000)
 
 
-#why she getting all fucked up now? 
-#make it pretty 
+#why she getting all fucked up now? too many points 
 
 ```
 
